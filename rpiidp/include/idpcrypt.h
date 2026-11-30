@@ -19,7 +19,7 @@ struct IDPluks {
     std::string hash;
     std::size_t key_size;
     std::string cipher;
-    std::size_t sector_size = 512;
+    std::size_t sector_size = 0; // 0: cryptsetup's default
     std::string mname;
     std::optional<std::string> label;
     std::optional<std::string> uuid;

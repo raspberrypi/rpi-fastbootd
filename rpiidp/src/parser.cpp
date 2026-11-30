@@ -671,7 +671,6 @@ bool IDPparser::parseIGv2(const Json::Value& json, const IDPversion& version, st
       if (partition->isCryptContainer()) {
          p.luks = partition->luks;
          p.luks->pAlignmentBytes = image_.device_storage.ptable_align;
-         p.luks->sector_size = image_.device_storage.sector_size;
       }
       else {
          p.img = partition->img_name;
