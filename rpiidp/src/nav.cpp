@@ -76,6 +76,11 @@ namespace Validation {
          return nr;
       }
 
+      if (luks.isMember("sector_size") && !(luks["sector_size"].isUInt())) {
+         nr.error("LUKS key sector_size is not an unsigned integer.");
+         return nr;
+      }
+
       // These checks are not for device level validation. They're for sanity
       // checking the parsing only. Device validation may reject a provisioning
       // attempt using a particular value, or the on-device LUKS setup may fail
@@ -409,6 +414,9 @@ std::shared_ptr<Partition> PartitionNavigator::createEncryptedPartition(
    }
    if (luks.isMember("uuid")) {
       luksConfig.uuid = luks["uuid"].asString();
+   }
+   if (luks.isMember("sector_size")) {
+      luksConfig.sector_size = luks["sector_size"].asUInt();
    }
 
    if (encryptedNode.isMember("expand-to-fit"))
