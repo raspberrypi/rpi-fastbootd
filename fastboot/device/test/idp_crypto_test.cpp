@@ -4,9 +4,8 @@
 //
 // IDP LUKS fields (from nav.cpp validateLUKS / createEncryptedPartition):
 //   Required: key_size (int), cipher (string), hash (string), mname (string), etype (string)
-//   Optional: label (string), uuid (string)
-//   Set by parser: sector_size (from IGconf_device_sector_size: 512|4096)
-//                  pAlignmentBytes (from image-palign-bytes)
+//   Optional: label (string), uuid (string), sector_size (unsigned int)
+//   Set by parser: pAlignmentBytes (from image-palign-bytes)
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/reporters/catch_reporter_event_listener.hpp>
@@ -606,8 +605,8 @@ TEST_CASE("IDP uuid", "[idp][crypto][uuid]") {
 
 
 // ============================================================================
-// IDP field: sector_size (set from IGconf_device_sector_size: 512 | 4096)
-// Encryption sector size
+// IDP field: sector_size (luks2.sector_size, passed through as given)
+// Encryption sector size. When absent it is 0 and cryptsetup's default applies.
 // ============================================================================
 
 TEST_CASE("IDP sector_size", "[idp][crypto][sector_size]") {
@@ -632,6 +631,61 @@ TEST_CASE("IDP sector_size", "[idp][crypto][sector_size]") {
         LuksHeaderInfo hdr;
         REQUIRE(ReadLuksHeader(loop.GetDevice(), hdr));
         CHECK(hdr.sector_size == 512);
+
+        REQUIRE(CryptOpenNative(loop.GetDevice(), mapped_name, test_key, &error_msg));
+        CleanupMapper(mapped_name);
+    }
+
+    SECTION("not set: cryptsetup's default") {
+        LoopbackDevice loop;
+        REQUIRE(loop.Create());
+
+        CryptFormatParams fmt;
+        fmt.cipher = "aes-xts-plain64";
+        fmt.sector_size = 0;
+
+        REQUIRE(CryptInitNative(loop.GetDevice(), fmt, test_key, &error_msg));
+
+        // The loop device has 512-byte sectors, so cryptsetup picks 512
+        LuksHeaderInfo hdr;
+        REQUIRE(ReadLuksHeader(loop.GetDevice(), hdr));
+        CHECK(hdr.sector_size == 512);
+
+        REQUIRE(CryptOpenNative(loop.GetDevice(), mapped_name, test_key, &error_msg));
+        CleanupMapper(mapped_name);
+    }
+
+    SECTION("1024-byte sectors") {
+        LoopbackDevice loop;
+        REQUIRE(loop.Create());
+
+        CryptFormatParams fmt;
+        fmt.cipher = "aes-xts-plain64";
+        fmt.sector_size = 1024;
+
+        REQUIRE(CryptInitNative(loop.GetDevice(), fmt, test_key, &error_msg));
+
+        LuksHeaderInfo hdr;
+        REQUIRE(ReadLuksHeader(loop.GetDevice(), hdr));
+        CHECK(hdr.sector_size == 1024);
+
+        REQUIRE(CryptOpenNative(loop.GetDevice(), mapped_name, test_key, &error_msg));
+        CleanupMapper(mapped_name);
+    }
+
+    SECTION("2048-byte sectors") {
+        LoopbackDevice loop;
+        REQUIRE(loop.Create());
+
+        CryptFormatParams fmt;
+        fmt.cipher = "aes-xts-plain64";
+        fmt.sector_size = 2048;
+
+        REQUIRE(CryptInitNative(loop.GetDevice(), fmt, test_key, &error_msg));
+
+        LuksHeaderInfo hdr;
+        REQUIRE(ReadLuksHeader(loop.GetDevice(), hdr));
+        CHECK(hdr.sector_size == 2048);
 
         REQUIRE(CryptOpenNative(loop.GetDevice(), mapped_name, test_key, &error_msg));
         CleanupMapper(mapped_name);
